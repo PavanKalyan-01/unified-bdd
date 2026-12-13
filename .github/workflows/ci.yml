@@ -1,0 +1,35 @@
+name: Unified BDD Automation
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  scenarios:
+    name: Parallel UI, API and E2E tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Display runtime versions
+        run: |
+          java -version
+          mvn --version
+          google-chrome --version
+      - name: Run all scenarios in headless Chrome
+        run: mvn -B -ntp clean verify -Pqa -Dbrowser=chrome -Dheadless=true -Dthreads=3
+      - name: Save diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bdd-results
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            target/cucumber/
+            target/extent/
+            target/logs/
+            target/surefire-reports/
